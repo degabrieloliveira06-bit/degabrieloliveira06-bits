@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Preços - Cuscuz & Tapioca</title>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
+
+        :root {
+            --primary-color: #ffc107; /* Amarelo Cuscuz */
+            --secondary-color: #333;
+            --background-color: #f4f4f4;
+            --card-background: #ffffff;
+            --text-color: #333;
+            --profit-color: #28a745;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            color: var(--secondary-color);
+        }
+
+        .calculator-body {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        .selections-column {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .results-column {
+            flex: 1;
+            position: sticky;
+            top: 20px;
+        }
+
+        .card {
+            background-color: var(--card-background);
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 20px;
+        }
+
+        .card h2 {
+            margin-top: 0;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            font-size: 16px;
+        }
+
+        .items-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 5px;
+        }
+
+        .item-checkbox {
+            display: flex;
+            align-items: center;
+            background-color: #f9f9f9;
+            padding: 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .item-checkbox:hover {
+            background-color: #f0f0f0;
+        }
+
+        .item-checkbox input {
+            margin-right: 10px;
+            width: 18px;
+            height: 18px;
+        }
+
+        .item-checkbox label {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .item-checkbox span {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .results-card .final-price {
+            font-size: 3em;
+            font-weight: 700;
+            color: var(--secondary-color);
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .results-card hr {
+            border: none;
+            border-top: 1px solid #eee;
+            margin: 20px 0;
+        }
+
+        .breakdown .breakdown-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .breakdown .breakdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .breakdown .breakdown-item.profit strong {
+            color: var(--profit-color);
+            font-size: 1.1em;
+        }
+
+        .results-card .info {
+            font-size: 0.8em;
+            color: #888;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .calculator-body {
+                flex-direction: column;
+            }
+            .results-column {
+                position: static;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Calculadora de Preço de Venda</h1>
+            <p>Selecione os itens para calcular o custo e o preço sugerido em tempo real.</p>
+        </header>
+
+        <div class="calculator-body">
+            <div class="selections-column">
+                <div class="card">
+                    <h2>1. Tipo de Prato</h2>
+                    <select id="tipo-prato-select">
+                        <option value="prato">Cuscuz no Prato</option>
+                        <option value="pote">Cuscuz no Pote</option>
+                    </select>
+                </div>
+                <div class="card">
+                    <h2>2. Ingredientes</h2>
+                    <div id="ingredientes-container" class="items-list"></div>
+                </div>
+                <div class="card">
+                    <h2>3. Embalagens e Descartáveis</h2>
+                    <div id="embalagens-container" class="items-list"></div>
+                </div>
+            </div>
+            <div class="results-column">
+                <div class="card results-card">
+                    <h2>Preço de Venda Sugerido</h2>
+                    <div id="preco-sugerido" class="final-price">R$ 0,00</div>
+                    <hr>
+                    <h3>Detalhamento do Preço</h3>
+                    <div class="breakdown">
+                        <div class="breakdown-item">
+                            <span>(+) Custo de Produção (CMV)</span>
+                            <strong id="custo-producao">R$ 0,00</strong>
+                        </div>
+                        <div class="breakdown-item">
+                            <span>(+) Custos Fixos (30%)</span>
+                            <strong id="custos-fixos">R$ 0,00</strong>
+                        </div>
+                        <div class="breakdown-item">
+                            <span>(+) Custos Variáveis (20%)</span>
+                            <strong id="custos-variaveis">R$ 0,00</strong>
+                        </div>
+                        <div class="breakdown-item profit">
+                            <span>(=) Margem de Lucro (25%)</span>
+                            <strong id="margem-lucro">R$ 0,00</strong>
+                        </div>
+                    </div>
+                    <div class="info">
+                        Cálculo baseado em Markup com CDF 30%, CDV 20% e Lucro de 25%.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            const dados = {
+                ingredientes: {
+                    prato: [
+                        { nome: 'Bacon (1kg)', custo: 5.63 }, { nome: 'Banana da terra (1kg)', custo: 0.80 }, { nome: 'Calabresa (1kg)', custo: 3.33 }, { nome: 'Carne de Sol (1kg)', custo: 4.75 }, { nome: 'Cheddar (1kg)', custo: 3.33 }, { nome: 'Filé Bovino (1kg)', custo: 4.75 }, { nome: 'Flocos de milho (500g)', custo: 0.55 }, { nome: 'Frango desfiado (1kg)', custo: 2.00 }, { nome: 'Ovo (unidade)', custo: 0.73 }, { nome: 'Presunto (1kg)', custo: 1.59 }, { nome: 'Queijo Coalho (1kg)', custo: 4.50 }, { nome: 'Queijo Mozzarella (1kg)', custo: 4.00 }, { nome: 'Vinagrete (1kg)', custo: 1.50 }
+                    ],
+                    pote: [
+                        { nome: 'Bacon (1kg)', custo: 5.63 }, { nome: 'Banana da terra (1kg)', custo: 0.80 }, { nome: 'Calabresa (1kg)', custo: 3.33 }, { nome: 'Carne de Sol (1kg)', custo: 4.75 }, { nome: 'Carne Moída (1kg)', custo: 2.40 }, { nome: 'Cebola (1kg)', custo: 0.60 }, { nome: 'Cenoura (1kg)', custo: 0.40 }, { nome: 'Filé Bovino (1kg)', custo: 4.75 }, { nome: 'Flocos de milho (500g)', custo: 0.55 }, { nome: 'Frango desfiado (1kg)', custo: 2.00 }, { nome: 'Molho de Tomate', custo: 0.80 }, { nome: 'Ovo (unidade)', custo: 0.73 }, { nome: 'Pimentão (1kg)', custo: 0.60 }, { nome: 'Presunto (1kg)', custo: 1.59 }, { nome: 'Queijo Catupiry (1kg)', custo: 2.50 }, { nome: 'Queijo Coalho (1kg)', custo: 4.50 }, { nome: 'Queijo Cheddar (1kg)', custo: 3.33 }, { nome: 'Queijo Mozzarella (1kg)', custo: 4.00 }
+                    ]
+                },
+                embalagens: [
+                    { nome: 'Adesivo', custo: 0.33 }, { nome: 'Copo 240 ml', custo: 0.56 }, { nome: 'Copo 300 ml', custo: 0.64 }, { nome: 'Faca', custo: 0.24 }, { nome: 'Garfo', custo: 0.24 }, { nome: 'Garrafa de suco 500 ml', custo: 2.50 }, { nome: 'Guardanapos', custo: 0.10 }, { nome: 'Hamburgueira', custo: 0.80 }, { nome: 'Misturador de café', custo: 0.15 }, { nome: 'Porta Copos', custo: 0.38 }, { nome: 'Pote 150 ml (Vinagrete)', custo: 0.32 }, { nome: 'Pote 300 ml', custo: 0.34 }, { nome: 'Pote 500 ml', custo: 0.40 }, { nome: 'Sacola de Papelão', custo: 0.96 }
+                ]
+            };
+            const CDF_PERCENT = 30; const CDV_PERCENT = 20; const LUCRO_PERCENT = 25;
+            const tipoPratoSelect = document.getElementById('tipo-prato-select'); const ingredientesContainer = document.getElementById('ingredientes-container'); const embalagensContainer = document.getElementById('embalagens-container'); const precoSugeridoEl = document.getElementById('preco-sugerido'); const custoProducaoEl = document.getElementById('custo-producao'); const custosFixosEl = document.getElementById('custos-fixos'); const custosVariaveisEl = document.getElementById('custos-variaveis'); const margemLucroEl = document.getElementById('margem-lucro');
+            function formatarMoeda(valor) { return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+            function popularLista(container, listaItens, tipo) {
+                container.innerHTML = '';
+                listaItens.forEach(item => {
+                    const div = document.createElement('div'); div.className = 'item-checkbox';
+                    const input = document.createElement('input'); input.type = 'checkbox'; input.id = `${tipo}-${item.nome.replace(/\s+/g, '-')}`; input.dataset.custo = item.custo;
+                    const label = document.createElement('label'); label.htmlFor = input.id; label.innerHTML = `${item.nome}<span>${formatarMoeda(item.custo)}</span>`;
+                    div.appendChild(input); div.appendChild(label); container.appendChild(div);
+                    div.addEventListener('change', calcularTotais);
+                });
+            }
+            function calcularTotais() {
+                let custoIngredientes = 0; let custoEmbalagens = 0;
+                ingredientesContainer.querySelectorAll('input:checked').forEach(input => { custoIngredientes += parseFloat(input.dataset.custo); });
+                embalagensContainer.querySelectorAll('input:checked').forEach(input => { custoEmbalagens += parseFloat(input.dataset.custo); });
+                const cmv = custoIngredientes + custoEmbalagens;
+                const somaPercentuais = CDF_PERCENT + CDV_PERCENT + LUCRO_PERCENT; const markupDivisor = 1 - (somaPercentuais / 100);
+                let precoSugerido = 0; if (cmv > 0 && markupDivisor > 0) { precoSugerido = cmv / markupDivisor; }
+                const custosFixos = precoSugerido * (CDF_PERCENT / 100); const custosVariaveis = precoSugerido * (CDV_PERCENT / 100); const margemLucro = precoSugerido * (LUCRO_PERCENT / 100);
+                precoSugeridoEl.textContent = formatarMoeda(precoSugerido); custoProducaoEl.textContent = formatarMoeda(cmv); custosFixosEl.textContent = formatarMoeda(custosFixos); custosVariaveisEl.textContent = formatarMoeda(custosVariaveis); margemLucroEl.textContent = formatarMoeda(margemLucro);
+            }
+            function atualizarIngredientes() { const tipoPrato = tipoPratoSelect.value; popularLista(ingredientesContainer, dados.ingredientes[tipoPrato], 'ingrediente'); calcularTotais(); }
+            popularLista(embalagensContainer, dados.embalagens, 'embalagem');
+            tipoPratoSelect.addEventListener('change', atualizarIngredientes);
+            atualizarIngredientes();
+        });
+    </script>
+</body>
+</html>
